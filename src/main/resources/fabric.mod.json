@@ -16,7 +16,7 @@
 	"icon": "assets/waih/icon.png",
 	"environment": "*",
 	"mixins": [
-		"waih.json"
+		"waih.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
