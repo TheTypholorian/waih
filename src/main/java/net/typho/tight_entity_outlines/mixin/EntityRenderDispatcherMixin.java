@@ -29,7 +29,7 @@ public class EntityRenderDispatcherMixin {
             CameraRenderState camera,
             Operation<Void> original
     ) {
-        if (state.getDataOrDefault(TightEntityOutlines.ENTITY_SELECTED_STATE, false)) {
+        if (TightEntityOutlines.SELECT_SHOWN_THREAD_LOCAL.get() && state.getDataOrDefault(TightEntityOutlines.ENTITY_SELECTED_STATE, false)) {
             TightEntityOutlines.ENTITY_SELECTED_THREAD_LOCAL.set(true);
             original.call(instance, state, poseStack, submitNodeCollector, camera);
             TightEntityOutlines.ENTITY_SELECTED_THREAD_LOCAL.remove();

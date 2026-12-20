@@ -1,9 +1,9 @@
 package net.typho.tight_entity_outlines.mixin;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.datafixers.util.Pair;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
@@ -16,9 +16,11 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.util.ARGB;
+import net.typho.tight_entity_outlines.TransformedCube;
 import net.typho.tight_entity_outlines.ext.ModelSubmitExt;
 import net.typho.tight_entity_outlines.ext.ReloadableTextureExt;
 import org.joml.*;
+import org.lwjgl.system.MemoryUtil;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -27,11 +29,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.lang.Math;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 @Mixin(ModelFeatureRenderer.class)
 public class ModelFeatureRendererMixin {
@@ -46,13 +47,13 @@ public class ModelFeatureRendererMixin {
         ModelPart.Vertex bottomLeft = polygon.vertices()[2];
         ModelPart.Vertex bottomRight = polygon.vertices()[3];
 
-        float topX = topLeft.worldX() + (topRight.worldX() - topLeft.worldX()) * x;
-        float topY = topLeft.worldY() + (topRight.worldY() - topLeft.worldY()) * x;
-        float topZ = topLeft.worldZ() + (topRight.worldZ() - topLeft.worldZ()) * x;
+        float topX = topLeft.x() + (topRight.x() - topLeft.x()) * x;
+        float topY = topLeft.y() + (topRight.y() - topLeft.y()) * x;
+        float topZ = topLeft.z() + (topRight.z() - topLeft.z()) * x;
 
-        float botX = bottomLeft.worldX() + (bottomRight.worldX() - bottomLeft.worldX()) * x;
-        float botY = bottomLeft.worldY() + (bottomRight.worldY() - bottomLeft.worldY()) * x;
-        float botZ = bottomLeft.worldZ() + (bottomRight.worldZ() - bottomLeft.worldZ()) * x;
+        float botX = bottomLeft.x() + (bottomRight.x() - bottomLeft.x()) * x;
+        float botY = bottomLeft.y() + (bottomRight.y() - bottomLeft.y()) * x;
+        float botZ = bottomLeft.z() + (bottomRight.z() - bottomLeft.z()) * x;
 
         return new Vector3f(
                 topX + (botX - topX) * y,
@@ -83,139 +84,16 @@ public class ModelFeatureRendererMixin {
     }
 
     @Unique
-    private int tight_entity_outlines$getPixelAlpha(NativeImage texture, int u, int v) {
-        if (u < 0 || u >= texture.getWidth() || v < 0 || v >= texture.getHeight()) {
-            return 0;
-        }
-
-        return ARGB.alpha(texture.getPixel(u, v));
-    }
-
-    @Unique
     private int tight_entity_outlines$getPixelAlpha(NativeImage texture, int minU, int maxU, int minV, int maxV, int u, int v) {
         if (u < minU || u >= maxU || v < minV || v >= maxV) {
             return 0;
         }
 
-        return ARGB.alpha(texture.getPixel(u, v));
+        return MemoryUtil.memGetInt(texture.getPointer() + (u + (long) v * texture.getWidth()) * 4) >>> 24;
     }
 
     @Unique
-    private static Vector2f tight_entity_outlines$samplePolygon(ModelPart.Polygon polygon, Vector3fc point) {
-        Vector3f pos = new Vector3f(point);
-        Vector3f origin = new Vector3f(
-                polygon.vertices()[0].worldX(),
-                polygon.vertices()[0].worldY(),
-                polygon.vertices()[0].worldZ()
-        );
-
-        Vector3f normal = new Vector3f(polygon.normal()).normalize();
-        float dist = new Vector3f(pos).sub(origin).dot(normal);
-
-        if (Math.abs(dist) > 1e-3) {
-            return null;
-        }
-
-        pos.fma(-dist, normal);
-
-        Vector3f[] points = new Vector3f[4];
-
-        for (int i = 0; i < 4; i++) {
-            points[i] = new Vector3f(
-                    polygon.vertices()[i].worldX(),
-                    polygon.vertices()[i].worldY(),
-                    polygon.vertices()[i].worldZ()
-            );
-        }
-
-        Vector2f result = tight_entity_outlines$barycentricUV(pos, points[0], points[1], points[2], polygon.vertices()[0], polygon.vertices()[1], polygon.vertices()[2]);
-
-        if (result != null) {
-            return result;
-        }
-
-        return tight_entity_outlines$barycentricUV(pos, points[0], points[2], points[3], polygon.vertices()[0], polygon.vertices()[2], polygon.vertices()[3]);
-    }
-
-    @Unique
-    private static Vector2f tight_entity_outlines$barycentricUV(
-            Vector3fc point,
-            Vector3fc a,
-            Vector3fc b,
-            Vector3fc c,
-            ModelPart.Vertex uvA,
-            ModelPart.Vertex uvB,
-            ModelPart.Vertex uvC
-    ) {
-        Vector3f v0 = new Vector3f(b).sub(a);
-        Vector3f v1 = new Vector3f(c).sub(a);
-        Vector3f v2 = new Vector3f(point).sub(a);
-
-        float d00 = v0.dot(v0);
-        float d01 = v0.dot(v1);
-        float d11 = v1.dot(v1);
-        float d20 = v2.dot(v0);
-        float d21 = v2.dot(v1);
-
-        float denom = d00 * d11 - d01 * d01;
-
-        if (Math.abs(denom) < 1e-8) {
-            return null;
-        }
-
-        float v = (d11 * d20 - d01 * d21) / denom;
-        float w = (d00 * d21 - d01 * d20) / denom;
-        float u = 1 - v - w;
-
-        float margin = 1e-3f;
-
-        if (u < -margin || v < -margin || w < -margin) {
-            return null;
-        }
-
-        u = Math.max(0, u);
-        v = Math.max(0, v);
-        w = Math.max(0, w);
-
-        float sum = u + v + w;
-        u /= sum;
-        v /= sum;
-        w /= sum;
-
-        return new Vector2f(
-                u * uvA.u() + v * uvB.u() + w * uvC.u(),
-                u * uvA.v() + v * uvB.v() + w * uvC.v()
-        );
-    }
-
-    @Unique
-    private int tight_entity_outlines$checkPixelOccluded(NativeImage texture, float x, float y, Pair<ModelPart.Cube, ModelPart.Polygon> face, List<Pair<ModelPart.Cube, ModelPart.Polygon>> faces) {
-        Vector3fc worldPos = tight_entity_outlines$interpolate(face.getSecond(), x, y);
-
-        for (Pair<ModelPart.Cube, ModelPart.Polygon> face1 : faces) {
-            if (face.getFirst() != face1.getFirst()) {
-                var uv = tight_entity_outlines$samplePolygon(face1.getSecond(), worldPos);
-
-                if (uv != null) {
-                    return tight_entity_outlines$getPixelAlpha(texture, (int) (uv.x() * texture.getWidth()), (int) (uv.y() * texture.getHeight()));
-                }
-            }
-        }
-
-        return 0;
-    }
-
-    @Unique
-    private int tight_entity_outlines$getPixelAlpha(NativeImage texture, int minU, int maxU, int minV, int maxV, int u, int v, float x, float y, Pair<ModelPart.Cube, ModelPart.Polygon> face, List<Pair<ModelPart.Cube, ModelPart.Polygon>> faces) {
-        if (u < minU || u >= maxU || v < minV || v >= maxV) {
-            return tight_entity_outlines$checkPixelOccluded(texture, x, y, face, faces);
-        }
-
-        return ARGB.alpha(texture.getPixel(u, v));
-    }
-
-    @Unique
-    private void tight_entity_outlines$collectFaces(ModelPart part, PoseStack poseStack, BiConsumer<ModelPart.Cube, ModelPart.Polygon> out) {
+    private void tight_entity_outlines$collectFaces(ModelPart part, PoseStack poseStack, NativeImage texture, Consumer<List<TransformedCube.Polygon>> out) {
         var accessor = (ModelPartAccessor) (Object) part;
 
         if (part.visible) {
@@ -224,57 +102,53 @@ public class ModelFeatureRendererMixin {
 
             if (!part.skipDraw) {
                 accessor.tight_entity_outlines$cubes().forEach(cube -> {
-                    for (ModelPart.Polygon polygon : cube.polygons) {
-                        out.accept(cube, new ModelPart.Polygon(
-                                Arrays.stream(polygon.vertices()).map(vertex -> {
-                                    var pos = poseStack.last().pose().transform(new Vector4f(vertex.worldX(), vertex.worldY(), vertex.worldZ(), 1));
-                                    return new ModelPart.Vertex(pos.x * 16f, pos.y * 16f, pos.z * 16f, vertex.u(), vertex.v());
-                                }).toArray(ModelPart.Vertex[]::new),
+                    out.accept(Arrays.stream(cube.polygons).map(polygon -> {
+                        var transformed = new ModelPart.Polygon(
+                                Arrays.stream(polygon.vertices())
+                                        .map(vertex -> {
+                                            var pos = poseStack.last().pose().transform(new Vector4f(vertex.worldX(), vertex.worldY(), vertex.worldZ(), 1));
+                                            return new ModelPart.Vertex(pos.x, pos.y, pos.z, vertex.u(), vertex.v());
+                                        })
+                                        .toArray(ModelPart.Vertex[]::new),
                                 poseStack.last().transformNormal(polygon.normal(), new Vector3f())
-                        ));
-                    }
+                        );
+                        return new TransformedCube.Polygon(texture, transformed);
+                    }).toList());
                 });
             }
 
-            accessor.tight_entity_outlines$children().values().forEach(child -> tight_entity_outlines$collectFaces(child, poseStack, out));
+            accessor.tight_entity_outlines$children().values().forEach(child -> tight_entity_outlines$collectFaces(child, poseStack, texture, out));
             poseStack.popPose();
         }
     }
 
     @Unique
-    private void tight_entity_outlines$renderPartOutline(List<Pair<ModelPart.Cube, ModelPart.Polygon>> faces, NativeImage texture, VertexConsumer buffer, int color, float width) {
-        for (Pair<ModelPart.Cube, ModelPart.Polygon> pair : faces) {
-            int minU = (int) (pair.getSecond().vertices()[1].u() * texture.getWidth());
-            int maxU = (int) (pair.getSecond().vertices()[0].u() * texture.getWidth());
-            int minV = (int) (pair.getSecond().vertices()[0].v() * texture.getHeight());
-            int maxV = (int) (pair.getSecond().vertices()[2].v() * texture.getHeight());
+    private void tight_entity_outlines$renderPartOutline(List<TransformedCube> cubes, VertexConsumer buffer, int color, float width) {
+        for (TransformedCube cube : cubes) {
+            for (TransformedCube.Polygon face : cube.faces()) {
+                float x = 0f;
+                float xInc = 1f / face.width;
+                float yInc = 1f / face.height;
 
-            float x = 0f;
-            float xInc = 1f / (maxU - minU);
-            float yInc = 1f / (maxV - minV);
+                for (int u = 1; u <= face.width; u++, x += xInc) {
+                    float y = 0f;
 
-            for (int u = minU; u < maxU; u++, x += xInc) {
-                float y = 0f;
-
-                for (int v = minV; v < maxV; v++, y += yInc) {
-                    int pixel = tight_entity_outlines$getPixelAlpha(texture, minU, maxU, minV, maxV, u, v);
-
-                    if (pixel == 255) {
-                        if (tight_entity_outlines$checkPixelOccluded(texture, x + xInc * 0.5f, y + yInc * 0.5f, pair, faces) < 255) {
-                            if (tight_entity_outlines$getPixelAlpha(texture, minU, maxU, minV, maxV, u, v - 1, x + xInc * 0.5f, y + yInc * -0.5f, pair, faces) < 255) {
-                                tight_entity_outlines$line(buffer, pair.getSecond(), x, y, x + xInc, y, color, width);
+                    for (int v = 1; v <= face.height; v++, y += yInc) {
+                        if (face.getAlpha(u, v) > 0) {
+                            if (face.getAlpha(u, v - 1) == 0) {
+                                tight_entity_outlines$line(buffer, face.polygon, x, y, x + xInc, y, color, width);
                             }
 
-                            if (tight_entity_outlines$getPixelAlpha(texture, minU, maxU, minV, maxV, u, v + 1, x + xInc * 0.5f, y + yInc * 1.5f, pair, faces) < 255) {
-                                tight_entity_outlines$line(buffer, pair.getSecond(), x, y + yInc, x + xInc, y + yInc, color, width);
+                            if (face.getAlpha(u, v + 1) == 0) {
+                                tight_entity_outlines$line(buffer, face.polygon, x, y + yInc, x + xInc, y + yInc, color, width);
                             }
 
-                            if (tight_entity_outlines$getPixelAlpha(texture, minU, maxU, minV, maxV, u - 1, v, x + xInc * -0.5f, y + yInc * 0.5f, pair, faces) < 255) {
-                                tight_entity_outlines$line(buffer, pair.getSecond(), x, y, x, y + yInc, color, width);
+                            if (face.getAlpha(u - 1, v) == 0) {
+                                tight_entity_outlines$line(buffer, face.polygon, x, y, x, y + yInc, color, width);
                             }
 
-                            if (tight_entity_outlines$getPixelAlpha(texture, minU, maxU, minV, maxV, u + 1, v, x + xInc * 1.5f, y + yInc * 0.5f, pair, faces) < 255) {
-                                tight_entity_outlines$line(buffer, pair.getSecond(), x + xInc, y, x + xInc, y + yInc, color, width);
+                            if (face.getAlpha(u + 1, v) == 0) {
+                                tight_entity_outlines$line(buffer, face.polygon, x + xInc, y, x + xInc, y + yInc, color, width);
                             }
                         }
                     }
@@ -300,24 +174,47 @@ public class ModelFeatureRendererMixin {
             contents = reloadable.tight_entity_outlines$contents();
         }
 
+        if (contents == null) {
+            return;
+        }
+
         boolean highContrast = Minecraft.getInstance().options.highContrastBlockOutline().get();
         poseStack.pushPose();
         poseStack.last().set(submit.pose());
         Model<? super S> model = submit.model();
         model.setupAnim(submit.state());
 
-        List<Pair<ModelPart.Cube, ModelPart.Polygon>> faces = new ArrayList<>();
-        tight_entity_outlines$collectFaces(model.root(), poseStack, (cube, polygon) -> faces.add(new Pair<>(cube, polygon)));
+        List<TransformedCube> cubes = new ArrayList<>();
+        tight_entity_outlines$collectFaces(model.root(), poseStack, contents, polygons -> cubes.add(new TransformedCube(polygons)));
+
+        for (TransformedCube cube : cubes) {
+            for (TransformedCube.Polygon face : cube.faces()) {
+                float xInc = 1f / face.width;
+                float halfXInc = xInc * 0.5f;
+                float yInc = 1f / face.height;
+                float halfYInc = yInc * 0.5f;
+
+                float x = -halfXInc;
+
+                for (int u = 0; u < face.alphaWidth; u++, x += xInc) {
+                    float y = -halfYInc;
+
+                    for (int v = 0; v < face.alphaHeight; v++, y += yInc) {
+                        face.setAlpha(u, v, (byte) tight_entity_outlines$getPixelAlpha(contents, face.minU, face.maxU, face.minV, face.maxV, u - 1 + face.minU, v - 1 + face.minV));
+                    }
+                }
+            }
+        }
 
         if (highContrast) {
             VertexConsumer buffer = bufferSource.getBuffer(RenderTypes.secondaryBlockOutline());
-            tight_entity_outlines$renderPartOutline(faces, contents, buffer, 0xFF000000, 7);
+            tight_entity_outlines$renderPartOutline(cubes, buffer, 0xFF000000, 7);
             bufferSource.endLastBatch();
         }
 
         VertexConsumer buffer = bufferSource.getBuffer(RenderTypes.lines());
         int outlineColor = highContrast ? -11010079 : ARGB.black(102);
-        tight_entity_outlines$renderPartOutline(faces, contents, buffer, outlineColor, Minecraft.getInstance().gameRenderer.getGameRenderState().windowRenderState.appropriateLineWidth);
+        tight_entity_outlines$renderPartOutline(cubes, buffer, outlineColor, Minecraft.getInstance().gameRenderer.getGameRenderState().windowRenderState.appropriateLineWidth);
         bufferSource.endLastBatch();
 
         poseStack.popPose();
@@ -327,19 +224,38 @@ public class ModelFeatureRendererMixin {
             method = "renderTranslucent",
             at = @At("HEAD")
     )
-    private void renderTranslucent(
+    private void renderSolidOutline(
             SubmitNodeCollection nodeCollection,
             MultiBufferSource.BufferSource bufferSource,
             OutlineBufferSource outlineBufferSource,
             MultiBufferSource.BufferSource crumblingBufferSource,
             CallbackInfo ci
     ) {
-        ((ModelFeatureRendererStorageAccessor) nodeCollection.getModelSubmits()).tight_entity_shadows$solidModelSubmits().forEach((renderType, submits) -> {
-            submits.forEach(submit -> {
-                if (((ModelSubmitExt) (Object) submit).tight_entity_outlines$selected()) {
-                    tight_entity_outlines$renderOutline(submit, renderType, bufferSource);
-                }
-            });
-        });
+        ((ModelFeatureRendererStorageAccessor) nodeCollection.getModelSubmits()).tight_entity_shadows$solidModelSubmits().forEach((renderType, submits) -> submits.forEach(submit -> {
+            if (((ModelSubmitExt) (Object) submit).tight_entity_outlines$selected()) {
+                tight_entity_outlines$renderOutline(submit, renderType, bufferSource);
+            }
+        }));
+    }
+
+    @Inject(
+            method = "renderTranslucents",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/feature/ModelFeatureRenderer;renderModel(Lnet/minecraft/client/renderer/SubmitNodeStorage$ModelSubmit;Lnet/minecraft/client/renderer/rendertype/RenderType;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/client/renderer/OutlineBufferSource;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;)V",
+                    shift = At.Shift.AFTER
+            )
+    )
+    private void renderTranslucentOutline(
+            MultiBufferSource.BufferSource bufferSource,
+            OutlineBufferSource outlineBufferSource,
+            List<SubmitNodeStorage.TranslucentModelSubmit<?>> submits,
+            MultiBufferSource.BufferSource crumblingBufferSource,
+            CallbackInfo ci,
+            @Local SubmitNodeStorage.TranslucentModelSubmit<?> submit
+    ) {
+        if (((ModelSubmitExt) (Object) submit.modelSubmit()).tight_entity_outlines$selected()) {
+            tight_entity_outlines$renderOutline(submit.modelSubmit(), submit.renderType(), bufferSource);
+        }
     }
 }
