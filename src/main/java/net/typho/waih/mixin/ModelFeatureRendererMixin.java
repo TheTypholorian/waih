@@ -1,4 +1,4 @@
-package net.typho.tight_entity_outlines.mixin;
+package net.typho.waih.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -16,9 +16,9 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.util.ARGB;
-import net.typho.tight_entity_outlines.TransformedCube;
-import net.typho.tight_entity_outlines.ext.ModelSubmitExt;
-import net.typho.tight_entity_outlines.ext.ReloadableTextureExt;
+import net.typho.waih.TransformedCube;
+import net.typho.waih.ext.ModelSubmitExt;
+import net.typho.waih.ext.ReloadableTextureExt;
 import org.joml.*;
 import org.lwjgl.system.MemoryUtil;
 import org.spongepowered.asm.mixin.Final;
@@ -41,7 +41,7 @@ public class ModelFeatureRendererMixin {
     private PoseStack poseStack;
 
     @Unique
-    private Vector3f tight_entity_outlines$interpolate(ModelPart.Polygon polygon, float x, float y) {
+    private Vector3f waih$interpolate(ModelPart.Polygon polygon, float x, float y) {
         ModelPart.Vertex topLeft = polygon.vertices()[1];
         ModelPart.Vertex topRight = polygon.vertices()[0];
         ModelPart.Vertex bottomLeft = polygon.vertices()[2];
@@ -63,7 +63,7 @@ public class ModelFeatureRendererMixin {
     }
 
     @Unique
-    private void tight_entity_outlines$line(
+    private void waih$line(
             VertexConsumer buffer,
             ModelPart.Polygon polygon,
             float x0,
@@ -73,18 +73,18 @@ public class ModelFeatureRendererMixin {
             int color,
             float width
     ) {
-        buffer.addVertex(tight_entity_outlines$interpolate(polygon, x0, y0))
+        buffer.addVertex(waih$interpolate(polygon, x0, y0))
                 .setColor(color)
                 .setNormal(polygon.normal().x(), polygon.normal().y(), polygon.normal().z())
                 .setLineWidth(width);
-        buffer.addVertex(tight_entity_outlines$interpolate(polygon, x1, y1))
+        buffer.addVertex(waih$interpolate(polygon, x1, y1))
                 .setColor(color)
                 .setNormal(polygon.normal().x(), polygon.normal().y(), polygon.normal().z())
                 .setLineWidth(width);
     }
 
     @Unique
-    private int tight_entity_outlines$getPixelAlpha(NativeImage texture, int minU, int maxU, int minV, int maxV, int u, int v) {
+    private int waih$getPixelAlpha(NativeImage texture, int minU, int maxU, int minV, int maxV, int u, int v) {
         if (u < minU || u >= maxU || v < minV || v >= maxV) {
             return 0;
         }
@@ -93,7 +93,7 @@ public class ModelFeatureRendererMixin {
     }
 
     @Unique
-    private void tight_entity_outlines$collectFaces(ModelPart part, PoseStack poseStack, NativeImage texture, Consumer<List<TransformedCube.Polygon>> out) {
+    private void waih$collectFaces(ModelPart part, PoseStack poseStack, NativeImage texture, Consumer<List<TransformedCube.Polygon>> out) {
         var accessor = (ModelPartAccessor) (Object) part;
 
         if (part.visible) {
@@ -101,7 +101,7 @@ public class ModelFeatureRendererMixin {
             part.translateAndRotate(poseStack);
 
             if (!part.skipDraw) {
-                accessor.tight_entity_outlines$cubes().forEach(cube -> {
+                accessor.waih$cubes().forEach(cube -> {
                     out.accept(Arrays.stream(cube.polygons).map(polygon -> {
                         var transformed = new ModelPart.Polygon(
                                 Arrays.stream(polygon.vertices())
@@ -117,13 +117,13 @@ public class ModelFeatureRendererMixin {
                 });
             }
 
-            accessor.tight_entity_outlines$children().values().forEach(child -> tight_entity_outlines$collectFaces(child, poseStack, texture, out));
+            accessor.waih$children().values().forEach(child -> waih$collectFaces(child, poseStack, texture, out));
             poseStack.popPose();
         }
     }
 
     @Unique
-    private void tight_entity_outlines$renderPartOutline(List<TransformedCube> cubes, VertexConsumer buffer, int color, float width) {
+    private void waih$renderPartOutline(List<TransformedCube> cubes, VertexConsumer buffer, int color, float width) {
         for (TransformedCube cube : cubes) {
             for (TransformedCube.Polygon face : cube.faces()) {
                 float x = 0f;
@@ -136,19 +136,19 @@ public class ModelFeatureRendererMixin {
                     for (int v = 1; v <= face.height; v++, y += yInc) {
                         if (face.getAlpha(u, v) > 0) {
                             if (face.getAlpha(u, v - 1) == 0) {
-                                tight_entity_outlines$line(buffer, face.polygon, x, y, x + xInc, y, color, width);
+                                waih$line(buffer, face.polygon, x, y, x + xInc, y, color, width);
                             }
 
                             if (face.getAlpha(u, v + 1) == 0) {
-                                tight_entity_outlines$line(buffer, face.polygon, x, y + yInc, x + xInc, y + yInc, color, width);
+                                waih$line(buffer, face.polygon, x, y + yInc, x + xInc, y + yInc, color, width);
                             }
 
                             if (face.getAlpha(u - 1, v) == 0) {
-                                tight_entity_outlines$line(buffer, face.polygon, x, y, x, y + yInc, color, width);
+                                waih$line(buffer, face.polygon, x, y, x, y + yInc, color, width);
                             }
 
                             if (face.getAlpha(u + 1, v) == 0) {
-                                tight_entity_outlines$line(buffer, face.polygon, x + xInc, y, x + xInc, y + yInc, color, width);
+                                waih$line(buffer, face.polygon, x + xInc, y, x + xInc, y + yInc, color, width);
                             }
                         }
                     }
@@ -158,8 +158,8 @@ public class ModelFeatureRendererMixin {
     }
 
     @Unique
-    private <S> void tight_entity_outlines$renderOutline(SubmitNodeStorage.ModelSubmit<S> submit, RenderType renderType, MultiBufferSource.BufferSource bufferSource) {
-        var textures = ((RenderSetupAccessor) (Object) ((RenderTypeAccessor) renderType).tight_entity_outlines$state()).tight_entity_outlines$textures();
+    private <S> void waih$renderOutline(SubmitNodeStorage.ModelSubmit<S> submit, RenderType renderType, MultiBufferSource.BufferSource bufferSource) {
+        var textures = ((RenderSetupAccessor) (Object) ((RenderTypeAccessor) renderType).waih$state()).waih$textures();
         AbstractTexture texture = null;
 
         if (textures.size() == 1) {
@@ -171,7 +171,7 @@ public class ModelFeatureRendererMixin {
         NativeImage contents = null;
 
         if (texture instanceof ReloadableTextureExt reloadable) {
-            contents = reloadable.tight_entity_outlines$contents();
+            contents = reloadable.waih$contents();
         }
 
         if (contents == null) {
@@ -185,7 +185,7 @@ public class ModelFeatureRendererMixin {
         model.setupAnim(submit.state());
 
         List<TransformedCube> cubes = new ArrayList<>();
-        tight_entity_outlines$collectFaces(model.root(), poseStack, contents, polygons -> cubes.add(new TransformedCube(polygons)));
+        waih$collectFaces(model.root(), poseStack, contents, polygons -> cubes.add(new TransformedCube(polygons)));
 
         for (TransformedCube cube : cubes) {
             for (TransformedCube.Polygon face : cube.faces()) {
@@ -200,7 +200,7 @@ public class ModelFeatureRendererMixin {
                     float y = -halfYInc;
 
                     for (int v = 0; v < face.alphaHeight; v++, y += yInc) {
-                        face.setAlpha(u, v, (byte) tight_entity_outlines$getPixelAlpha(contents, face.minU, face.maxU, face.minV, face.maxV, u - 1 + face.minU, v - 1 + face.minV));
+                        face.setAlpha(u, v, (byte) waih$getPixelAlpha(contents, face.minU, face.maxU, face.minV, face.maxV, u - 1 + face.minU, v - 1 + face.minV));
                     }
                 }
             }
@@ -208,13 +208,13 @@ public class ModelFeatureRendererMixin {
 
         if (highContrast) {
             VertexConsumer buffer = bufferSource.getBuffer(RenderTypes.secondaryBlockOutline());
-            tight_entity_outlines$renderPartOutline(cubes, buffer, 0xFF000000, 7);
+            waih$renderPartOutline(cubes, buffer, 0xFF000000, 7);
             bufferSource.endLastBatch();
         }
 
         VertexConsumer buffer = bufferSource.getBuffer(RenderTypes.lines());
         int outlineColor = highContrast ? -11010079 : ARGB.black(102);
-        tight_entity_outlines$renderPartOutline(cubes, buffer, outlineColor, Minecraft.getInstance().gameRenderer.getGameRenderState().windowRenderState.appropriateLineWidth);
+        waih$renderPartOutline(cubes, buffer, outlineColor, Minecraft.getInstance().gameRenderer.getGameRenderState().windowRenderState.appropriateLineWidth);
         bufferSource.endLastBatch();
 
         poseStack.popPose();
@@ -231,9 +231,9 @@ public class ModelFeatureRendererMixin {
             MultiBufferSource.BufferSource crumblingBufferSource,
             CallbackInfo ci
     ) {
-        ((ModelFeatureRendererStorageAccessor) nodeCollection.getModelSubmits()).tight_entity_shadows$solidModelSubmits().forEach((renderType, submits) -> submits.forEach(submit -> {
-            if (((ModelSubmitExt) (Object) submit).tight_entity_outlines$selected()) {
-                tight_entity_outlines$renderOutline(submit, renderType, bufferSource);
+        ((ModelFeatureRendererStorageAccessor) nodeCollection.getModelSubmits()).waih$solidModelSubmits().forEach((renderType, submits) -> submits.forEach(submit -> {
+            if (((ModelSubmitExt) (Object) submit).waih$selected()) {
+                waih$renderOutline(submit, renderType, bufferSource);
             }
         }));
     }
@@ -254,8 +254,8 @@ public class ModelFeatureRendererMixin {
             CallbackInfo ci,
             @Local SubmitNodeStorage.TranslucentModelSubmit<?> submit
     ) {
-        if (((ModelSubmitExt) (Object) submit.modelSubmit()).tight_entity_outlines$selected()) {
-            tight_entity_outlines$renderOutline(submit.modelSubmit(), submit.renderType(), bufferSource);
+        if (((ModelSubmitExt) (Object) submit.modelSubmit()).waih$selected()) {
+            waih$renderOutline(submit.modelSubmit(), submit.renderType(), bufferSource);
         }
     }
 }

@@ -1,4 +1,4 @@
-package net.typho.tight_entity_outlines.mixin;
+package net.typho.waih.mixin;
 
 import net.minecraft.client.model.geom.ModelPart;
 import org.spongepowered.asm.mixin.Mixin;
@@ -10,8 +10,8 @@ import java.util.Map;
 @Mixin(ModelPart.class)
 public interface ModelPartAccessor {
     @Accessor("cubes")
-    List<ModelPart.Cube> tight_entity_outlines$cubes();
+    List<ModelPart.Cube> waih$cubes();
 
     @Accessor("children")
-    Map<String, ModelPart> tight_entity_outlines$children();
+    Map<String, ModelPart> waih$children();
 }

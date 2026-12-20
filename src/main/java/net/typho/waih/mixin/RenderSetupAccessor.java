@@ -1,4 +1,4 @@
-package net.typho.tight_entity_outlines.mixin;
+package net.typho.waih.mixin;
 
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import org.spongepowered.asm.mixin.Mixin;
@@ -9,5 +9,5 @@ import java.util.Map;
 @Mixin(RenderSetup.class)
 public interface RenderSetupAccessor {
     @Accessor("textures")
-    Map<String, RenderSetup.TextureBinding> tight_entity_outlines$textures();
+    Map<String, RenderSetup.TextureBinding> waih$textures();
 }

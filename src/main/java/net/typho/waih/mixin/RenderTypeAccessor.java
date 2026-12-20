@@ -1,4 +1,4 @@
-package net.typho.tight_entity_outlines.mixin;
+package net.typho.waih.mixin;
 
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -8,5 +8,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(RenderType.class)
 public interface RenderTypeAccessor {
     @Accessor("state")
-    RenderSetup tight_entity_outlines$state();
+    RenderSetup waih$state();
 }

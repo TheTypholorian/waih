@@ -13,4 +13,4 @@ pluginManagement {
 }
 
 // Should match your modid
-rootProject.name = "tight_entity_outlines"
+rootProject.name = "waih"

@@ -1,4 +1,4 @@
-package net.typho.tight_entity_outlines;
+package net.typho.waih;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.model.geom.ModelPart;

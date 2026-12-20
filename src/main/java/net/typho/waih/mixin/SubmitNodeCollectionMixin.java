@@ -1,4 +1,4 @@
-package net.typho.tight_entity_outlines.mixin;
+package net.typho.waih.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -8,8 +8,8 @@ import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.typho.tight_entity_outlines.TightEntityOutlines;
-import net.typho.tight_entity_outlines.ext.ModelSubmitExt;
+import net.typho.waih.WAIH;
+import net.typho.waih.ext.ModelSubmitExt;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -39,8 +39,8 @@ public class SubmitNodeCollectionMixin {
             CallbackInfo ci,
             @Local SubmitNodeStorage.ModelSubmit<S> submit
     ) {
-        if (TightEntityOutlines.ENTITY_SELECTED_THREAD_LOCAL.get()) {
-            ((ModelSubmitExt) (Object) submit).tight_entity_outlines$selected(true);
+        if (WAIH.ENTITY_SELECTED_THREAD_LOCAL.get()) {
+            ((ModelSubmitExt) (Object) submit).waih$selected(true);
         }
     }
 }

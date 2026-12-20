@@ -1,4 +1,4 @@
-package net.typho.tight_entity_outlines.mixin;
+package net.typho.waih.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.typho.tight_entity_outlines.TightEntityOutlines;
+import net.typho.waih.WAIH;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -29,10 +29,10 @@ public class EntityRenderDispatcherMixin {
             CameraRenderState camera,
             Operation<Void> original
     ) {
-        if (TightEntityOutlines.SELECT_SHOWN_THREAD_LOCAL.get() && state.getDataOrDefault(TightEntityOutlines.ENTITY_SELECTED_STATE, false)) {
-            TightEntityOutlines.ENTITY_SELECTED_THREAD_LOCAL.set(true);
+        if (WAIH.SELECT_SHOWN_THREAD_LOCAL.get() && state.getDataOrDefault(WAIH.ENTITY_SELECTED_STATE, false)) {
+            WAIH.ENTITY_SELECTED_THREAD_LOCAL.set(true);
             original.call(instance, state, poseStack, submitNodeCollector, camera);
-            TightEntityOutlines.ENTITY_SELECTED_THREAD_LOCAL.remove();
+            WAIH.ENTITY_SELECTED_THREAD_LOCAL.remove();
         } else {
             original.call(instance, state, poseStack, submitNodeCollector, camera);
         }

@@ -1,6 +1,6 @@
 {
   "required": true,
-  "package": "net.typho.tight_entity_outlines.mixin",
+  "package": "net.typho.waih.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
   ],

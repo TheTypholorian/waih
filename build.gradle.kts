@@ -21,7 +21,7 @@ dependencies {
 }
 
 loom {
-	accessWidenerPath.set(project.file("src/main/resources/tight_entity_outlines.ct"))
+	accessWidenerPath.set(project.file("src/main/resources/waih.ct"))
 }
 
 tasks.processResources {
